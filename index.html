@@ -1,0 +1,52 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Student Flash AI Plus</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{font-family:system-ui,Arial;margin:24px}
+input{width:60%;padding:8px}
+button{padding:8px 12px;margin-left:8px}
+.card{border:1px solid #eee;padding:12px;border-radius:8px;margin-top:12px}
+</style>
+</head>
+<body>
+<h2>Student Flash AI Plus</h2>
+<div>
+<input id="url" placeholder="Paste product URL" />
+<button id="go">Summarize</button>
+<button id="history">Show Price History</button>
+</div>
+<div id="out"></div>
+<canvas id="priceChart" width="400" height="150"></canvas>
+<script>
+async function summarize(){
+  const url = document.getElementById('url').value.trim();
+  if(!url) return alert('Paste a URL');
+  const out = document.getElementById('out');
+  out.innerHTML = '<div class="card">Processing…</div>';
+  try{
+    const res = await fetch('http://localhost:8000/summarize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+    const data = await res.json();
+    out.innerHTML = '<pre>' + JSON.stringify(data,null,2) + '</pre>';
+  }catch(e){
+    out.innerHTML = 'Error: '+e;
+  }
+}
+document.getElementById('go').addEventListener('click',summarize);
+
+async function showHistory(){
+  const res = await fetch('http://localhost:8000/history');
+  const data = await res.json();
+  const chartData = {labels:[], datasets:[{label:'Price History',data:[],borderColor:'blue',fill:false}]};
+  data.history.forEach(row=>{
+    chartData.labels.push(new Date(row[3]).toLocaleDateString());
+    chartData.datasets[0].data.push(parseFloat(row[2].replace(/[^0-9.]/g,''))||0);
+  });
+  new Chart(document.getElementById('priceChart').getContext('2d'),{type:'line',data:chartData});
+}
+document.getElementById('history').addEventListener('click',showHistory);
+</script>
+</body>
+</html>
